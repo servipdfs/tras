@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transferencia de Archivos GitHub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: #24292e;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+        
+        .config {
+            padding: 20px;
+            background: #f6f8fa;
+            border-bottom: 1px solid #e1e4e8;
+        }
+        
+        .config input {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        
+        .config button {
+            width: 100%;
+            padding: 12px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+        
+        .config button:hover {
+            background: #218838;
+        }
+        
+        .drop-zone {
+            padding: 60px 20px;
+            text-align: center;
+            border: 3px dashed #667eea;
+            margin: 20px;
+            border-radius: 12px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        
+        .drop-zone.dragover {
+            background: #f0f4ff;
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+        
+        .drop-zone h2 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .drop-zone p {
+            color: #666;
+        }
+        
+        .file-list {
+            padding: 20px;
+        }
+        
+        .file-list h3 {
+            margin-bottom: 15px;
+            color: #24292e;
+        }
+        
+        .file-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: #f6f8fa;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+        
+        .file-item:hover {
+            background: #e1e4e8;
+            transform: translateX(5px);
+        }
+        
+        .file-info {
+            flex: 1;
+        }
+        
+        .file-name {
+            font-weight: 600;
+            color: #24292e;
+            margin-bottom: 5px;
+        }
+        
+        .file-meta {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .download-btn {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        
+        .download-btn:hover {
+            background: #764ba2;
+        }
+        
+        .status {
+            padding: 15px;
+            margin: 20px;
+            border-radius: 6px;
+            text-align: center;
+            display: none;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            display: block;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            display: block;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            display: block;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📁 Transferencia de Archivos</h1>
+            <p>Sincronización entre dispositivos vía GitHub</p>
+        </div>
+        
+        <div id="configSection" class="config">
+            <input type="text" id="tokenInput" placeholder="Token de acceso personal de GitHub">
+            <input type="text" id="repoInput" placeholder="usuario/repositorio">
+            <button onclick="connect()">Conectar</button>
+        </div>
+        
+        <div id="mainSection" class="hidden">
+            <div id="dropZone" class="drop-zone">
+                <h2>📤 Arrastra archivos aquí</h2>
+                <p>o haz clic para seleccionar</p>
+                <input type="file" id="fileInput" multiple style="display: none;">
+            </div>
+            
+            <div id="status" class="status"></div>
+            
+            <div class="file-list">
+                <h3>📥 Archivos disponibles</h3>
+                <div id="loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Cargando archivos...</p>
+                </div>
+                <div id="fileList"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let token = '';
+        let repo = '';
+        let refreshInterval = null;
+        
+        // Configuración inicial
+        function connect() {
+            token = document.getElementById('tokenInput').value.trim();
+            repo = document.getElementById('repoInput').value.trim();
+            
+            if (!token || !repo) {
+                showStatus('Por favor, completa todos los campos', 'error');
+                return;
+            }
+            
+            // Guardar en localStorage
+            localStorage.setItem('github_token', token);
+            localStorage.setItem('github_repo', repo);
+            
+            // Probar conexión
+            testConnection();
+        }
+        
+        async function testConnection() {
+            try {
+                const response = await fetch(`https://api.github.com/repos/${repo}`, {
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (response.ok) {
+                    showStatus('✅ Conectado correctamente', 'success');
+                    document.getElementById('configSection').classList.add('hidden');
+                    document.getElementById('mainSection').classList.remove('hidden');
+                    loadFiles();
+                    startAutoRefresh();
+                } else {
+                    showStatus('❌ Error de conexión. Verifica tus credenciales', 'error');
+                }
+            } catch (error) {
+                showStatus('❌ Error de conexión: ' + error.message, 'error');
+            }
+        }
+        
+        // Cargar archivos del repositorio
+        async function loadFiles() {
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('fileList').innerHTML = '';
+            
+            try {
+                const response = await fetch(`https://api.github.com/repos/${repo}/contents/`, {
+                    headers: {
+                        'Authorization': `token ${token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const files = await response.json();
+                    const nonReadmeFiles = files.filter(f => f.name !== 'README.md' && f.type === 'file');
+                    
+                    if (nonReadmeFiles.length === 0) {
+                        document.getElementById('fileList').innerHTML = '<p style="text-align: center; color: #666; padding: 20px;">No hay archivos aún</p>';
+                    } else {
+                        displayFiles(nonReadmeFiles);
+                    }
+                } else {
+                    showStatus('Error al cargar archivos', 'error');
+                }
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            } finally {
+                document.getElementById('loading').classList.add('hidden');
+            }
+        }
+        
+        function displayFiles(files) {
+            const fileList = document.getElementById('fileList');
+            fileList.innerHTML = '';
+            
+            files.forEach(file => {
+                const fileItem = document.createElement('div');
+                fileItem.className = 'file-item';
+                
+                const size = formatFileSize(file.size);
+                const date = new Date(file.sha).toLocaleDateString('es-ES');
+                
+                fileItem.innerHTML = `
+                    <div class="file-info">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-meta">${size} • ${date}</div>
+                    </div>
+                    <button class="download-btn" onclick="downloadFile('${file.name}', '${file.download_url}')">
+                        Descargar
+                    </button>
+                `;
+                
+                fileList.appendChild(fileItem);
+            });
+        }
+        
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+        
+        async function downloadFile(filename, url) {
+            try {
+                showStatus('Descargando...', 'info');
+                const response = await fetch(url);
+                const blob = await response.blob();
+                
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = filename;
+                link.click();
+                
+                showStatus('✅ Descarga completada', 'success');
+                setTimeout(() => hideStatus(), 2000);
+            } catch (error) {
+                showStatus('Error al descargar: ' + error.message, 'error');
+            }
+        }
+        
+        // Subir archivos
+        async function uploadFile(file) {
+            showStatus(`Subiendo ${file.name}...`, 'info');
+            
+            try {
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    const base64 = btoa(
+                        new Uint8Array(e.target.result)
+                            .reduce((data, byte) => data + String.fromCharCode(byte), '')
+                    );
+                    
+                    const response = await fetch(`https://api.github.com/repos/${repo}/contents/${file.name}`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `token ${token}`,
+                            'Accept': 'application/vnd.github.v3+json',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            message: `Upload ${file.name}`,
+                            content: base64
+                        })
+                    });
+                    
+                    if (response.ok) {
+                        showStatus(`✅ ${file.name} subido correctamente`, 'success');
+                        setTimeout(() => {
+                            hideStatus();
+                            loadFiles();
+                        }, 1500);
+                    } else {
+                        const error = await response.json();
+                        showStatus(`Error al subir ${file.name}: ${error.message}`, 'error');
+                    }
+                };
+                reader.readAsArrayBuffer(file);
+            } catch (error) {
+                showStatus('Error: ' + error.message, 'error');
+            }
+        }
+        
+        // Drag and drop
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            handleFiles(files);
+        });
+        
+        dropZone.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+        
+        function handleFiles(files) {
+            Array.from(files).forEach(file => {
+                uploadFile(file);
+            });
+        }
+        
+        // Auto-refresh cada 5 segundos
+        function startAutoRefresh() {
+            if (refreshInterval) clearInterval(refreshInterval);
+            refreshInterval = setInterval(loadFiles, 5000);
+        }
+        
+        // Mensajes de estado
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = `status ${type}`;
+        }
+        
+        function hideStatus() {
+            document.getElementById('status').className = 'status';
+        }
+        
+        // Cargar configuración guardada
+        window.onload = function() {
+            const savedToken = localStorage.getItem('github_token');
+            const savedRepo = localStorage.getItem('github_repo');
+            
+            if (savedToken) document.getElementById('tokenInput').value = savedToken;
+            if (savedRepo) document.getElementById('repoInput').value = savedRepo;
+            
+            if (savedToken && savedRepo) {
+                connect();
+            }
+        };
+    </script>
+</body>
+</html>
